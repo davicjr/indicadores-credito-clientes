@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: indicadores-credito-clientes
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5434/indicadores_clientes}
+    username: ${DATABASE_USER:indicadores_clientes}
+    password: ${DATABASE_PASSWORD:CHANGE_ME}
+    hikari:
+      # Default do Hikari falha rápido (uma tentativa só) na primeira conexão. Achado real em
+      # docker compose up: o container as vezes começa a tentar conectar antes do DNS interno
+      # do Docker terminar de registrar o hostname do serviço de banco recém-criado —
+      # UnknownHostException na primeira tentativa derrubava a app inteira (Flyway não tem
+      # retry próprio). 10s dá margem pro Hikari tentar de novo sozinho até a rede estabilizar,
+      # sem crashar o processo por uma corrida de inicialização.
+      initialization-fail-timeout: 10000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:indicadores}
+    password: ${RABBITMQ_PASSWORD:CHANGE_ME}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+indicadores-credito:
+  rabbitmq:
+    exchange: indicadores-credito
+    queue-cliente-cadastrado: cliente.cadastrado
+    queue-score-calculado: score.calculado
+  jwt:
+    secret: ${JWT_SECRET:CHANGE_ME_pelo_menos_32_bytes_para_HS256}
+    expiracao-minutos: ${JWT_EXPIRACAO_MINUTOS:60}
+  admin:
+    usuario: ${ADMIN_USUARIO:admin}
+    senha: ${ADMIN_PASSWORD:CHANGE_ME}
